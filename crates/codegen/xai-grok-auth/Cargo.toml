@@ -16,6 +16,12 @@ reqwest = { workspace = true }
 reqwest-middleware = { workspace = true, optional = true }
 tracing = { workspace = true }
 
+# Explicit per-client policy, independent of the blocking exporters' provider.
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"] }
+rustls-native-certs = "0.8"
+rustls-platform-verifier = "=0.6.2"
+webpki-roots = "1"
+
 [dev-dependencies]
 mockito = { workspace = true }
 reqwest-middleware = { workspace = true }

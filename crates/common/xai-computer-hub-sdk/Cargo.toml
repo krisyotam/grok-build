@@ -9,6 +9,7 @@ description = "SDK for the xAI Computer Hub: connection pool, transparent reconn
 metrics = ["dep:prometheus"]
 
 [dependencies]
+xai-grok-auth = { workspace = true }
 tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
 tokio-tungstenite = { workspace = true, features = ["rustls-tls-native-roots"] }
 tokio-util = { workspace = true }

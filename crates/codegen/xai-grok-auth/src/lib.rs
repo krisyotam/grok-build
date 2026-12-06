@@ -7,6 +7,7 @@ pub mod auth_provider;
 #[cfg(feature = "middleware")]
 pub mod retry_middleware;
 pub mod visibility;
+pub mod tls;
 
 pub use auth_provider::{AuthCredentialProvider, CredentialSnapshot, StaticAuthCredentialProvider};
 #[cfg(feature = "middleware")]

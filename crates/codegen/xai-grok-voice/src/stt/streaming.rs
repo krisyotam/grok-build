@@ -62,7 +62,14 @@ impl StreamingSttSession {
 
         let (ws, _) = tokio::time::timeout(
             Duration::from_secs(15),
-            tokio_tungstenite::connect_async(request),
+            tokio_tungstenite::connect_async_tls_with_config(
+                request,
+                None,
+                false,
+                Some(tokio_tungstenite::Connector::Rustls(std::sync::Arc::new(
+                    xai_grok_auth::tls::webpki_config(),
+                ))),
+            ),
         )
         .await
         .map_err(|_| VoiceError::WebSocket("connect timed out".into()))?

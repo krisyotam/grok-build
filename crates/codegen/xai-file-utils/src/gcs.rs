@@ -491,8 +491,26 @@ async fn build_gcs_client(
 ) -> anyhow::Result<gcloud_storage::client::Client> {
     use gcloud_storage::client::{Client as GcsClient, ClientConfig as GcsClientConfig};
 
+    // Both storage and IAM requests use this client, including HTTPS proxies
+    // and redirect destinations. The SDK's separate token clients are not
+    // injectable through with_auth/with_credentials (see the migration handoff).
+    let config = GcsClientConfig {
+        http: Some(
+            reqwest_middleware_gcs::ClientBuilder::new(
+                reqwest_gcs::Client::builder()
+                    .use_preconfigured_tls(
+                        xai_grok_auth::tls::platform_http_config()
+                            .context("Failed to configure GCS platform verifier")?,
+                    )
+                    .build()
+                    .context("Failed to configure hybrid-only GCS transport")?,
+            )
+            .build(),
+        ),
+        ..Default::default()
+    };
     let gcs_config = if let Some(key_json) = service_account_key {
-        GcsClientConfig::default()
+        config
             .with_credentials(
                 gcloud_storage::client::google_cloud_auth::credentials::CredentialsFile::new_from_str(key_json)
                     .await
@@ -501,7 +519,7 @@ async fn build_gcs_client(
             .await
             .context("Failed to configure GCS client with service account")?
     } else {
-        GcsClientConfig::default()
+        config
             .with_auth()
             .await
             .context("Failed to authenticate GCS client")?

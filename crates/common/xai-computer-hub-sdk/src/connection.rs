@@ -44,7 +44,7 @@ use tokio::sync::{Mutex, broadcast, mpsc, oneshot};
 use tokio::time::sleep;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
-use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async};
+use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async_tls_with_config};
 use tokio_util::sync::CancellationToken;
 use tracing::{info, warn};
 use url::Url;
@@ -924,7 +924,16 @@ async fn open_socket(
     }
     let _ = alpha_test_key;
     xai_tracing::http_client::attach_trace_to_http_request(headers);
-    let (ws, _resp) = connect_async(request)
+    // Plain loopback keeps the existing ws:// path without loading roots.
+    let connector = if url.scheme() == "wss" {
+        Some(tokio_tungstenite::Connector::Rustls(std::sync::Arc::new(
+            xai_grok_auth::tls::native_config()
+                .map_err(|e| ClientError::InvalidConfig(format!("TLS policy: {e}")))?,
+        )))
+    } else {
+        None
+    };
+    let (ws, _resp) = connect_async_tls_with_config(request, None, false, connector)
         .await
         .map_err(ClientError::from_handshake_error)?;
     Ok(ws)

@@ -1769,7 +1769,7 @@ async fn discover_and_prepare_auth(
     let adapter =
         crate::credentials::McpCredentialStoreAdapter::new(server_name.to_string(), parsed_url);
 
-    let mut manager = match rmcp::transport::auth::AuthorizationManager::new(server_url).await {
+    let mut manager = match crate::tls::authorization_manager(server_url).await {
         Ok(m) => m,
         Err(e) => {
             tracing::warn!(server = server_name, %e, "Failed to create OAuth manager");
@@ -3385,7 +3385,7 @@ impl McpClient {
                     }
                 }
                 ensure_figma_user_agent(&mut headers, name, &config.url);
-                let http_client = reqwest::Client::builder()
+                let http_client = crate::tls::http_client_builder()?
                     .default_headers(headers)
                     .build()
                     .map_err(|e| {
@@ -3395,7 +3395,7 @@ impl McpClient {
                 // (`Arc`) with the OAuth flow; the struct is non_exhaustive, so
                 // build with a throwaway manager and swap in the shared one.
                 let placeholder_manager =
-                    rmcp::transport::auth::AuthorizationManager::new(config.url.as_str())
+                    crate::tls::authorization_manager(config.url.as_str())
                         .await
                         .map_err(|e| {
                             McpError::ClientError(format!("Failed to build OAuth client: {e}"))
@@ -3595,7 +3595,7 @@ impl McpClient {
             }
         }
         ensure_figma_user_agent(&mut headers, server_name, &config.url);
-        let client = reqwest::Client::builder()
+        let client = crate::tls::http_client_builder()?
             .default_headers(headers)
             .build()
             .map_err(|e| McpError::ClientError(format!("Failed to build HTTP client: {e}")))?;
