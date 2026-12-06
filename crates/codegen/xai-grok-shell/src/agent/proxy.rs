@@ -209,7 +209,7 @@ async fn open_connect_tunnel(
 static TLS_CONFIG: OnceLock<Result<Arc<rustls::ClientConfig>, String>> = OnceLock::new();
 
 /// Build (or return the cached) TLS client configuration.
-fn get_tls_config() -> anyhow::Result<Arc<rustls::ClientConfig>> {
+pub(super) fn get_tls_config() -> anyhow::Result<Arc<rustls::ClientConfig>> {
     let result = TLS_CONFIG.get_or_init(|| {
         let mut root_store = rustls::RootCertStore::empty();
         let cert_result = rustls_native_certs::load_native_certs();
@@ -230,7 +230,13 @@ fn get_tls_config() -> anyhow::Result<Arc<rustls::ClientConfig>> {
             }
         }
 
-        let config = rustls::ClientConfig::builder()
+        // This async connector does not change the process provider used by
+        // blocking exporters. Peers must support TLS 1.3 and hybrid ML-KEM.
+        let mut provider = rustls::crypto::aws_lc_rs::default_provider();
+        provider.kx_groups = vec![rustls::crypto::aws_lc_rs::kx_group::X25519MLKEM768];
+        let config = rustls::ClientConfig::builder_with_provider(Arc::new(provider))
+            .with_protocol_versions(&[&rustls::version::TLS13])
+            .map_err(|e| format!("TLS 1.3 hybrid configuration failed: {e}"))?
             .with_root_certificates(root_store)
             .with_no_client_auth();
         Ok(Arc::new(config))

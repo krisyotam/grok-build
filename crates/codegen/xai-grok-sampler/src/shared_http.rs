@@ -84,6 +84,7 @@ fn build_http_client() -> Result<reqwest::Client, reqwest::Error> {
         .unwrap_or(10);
 
     reqwest::Client::builder()
+        .use_preconfigured_tls(crate::tls::client_config(false))
         .pool_max_idle_per_host(pool_max_idle)
         .pool_idle_timeout(Duration::from_secs(pool_idle_timeout_secs))
         .connect_timeout(Duration::from_secs(connect_timeout_secs))
@@ -104,6 +105,7 @@ fn build_http_client_http1() -> Result<reqwest::Client, reqwest::Error> {
         .unwrap_or(10);
 
     reqwest::Client::builder()
+        .use_preconfigured_tls(crate::tls::client_config(true))
         .pool_max_idle_per_host(0)
         .pool_idle_timeout(Duration::from_secs(0))
         .connect_timeout(Duration::from_secs(connect_timeout_secs))

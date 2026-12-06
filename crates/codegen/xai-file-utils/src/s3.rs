@@ -110,9 +110,11 @@ pub(crate) async fn build_s3_client(
             if let Some(s) = settings {
                 builder.set_connector_settings(Some(s.clone()));
             }
+            // Smithy 1.1.9 exposes provider selection, but not protocol or
+            // group restrictions. AWS-LC prefers hybrid KEX, with fallback.
             builder
                 .tls_provider(aws_smithy_http_client::tls::Provider::Rustls(
-                    aws_smithy_http_client::tls::rustls_provider::CryptoMode::Ring,
+                    aws_smithy_http_client::tls::rustls_provider::CryptoMode::AwsLc,
                 ))
                 .build()
         },

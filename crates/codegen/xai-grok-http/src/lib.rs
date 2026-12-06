@@ -285,6 +285,7 @@ pub fn shared_client() -> reqwest::Client {
         .get_or_init(|| {
             let _timer = startup_timer!("startup.http_client_build");
             reqwest::Client::builder()
+                .use_preconfigured_tls(xai_grok_sampler::tls::client_config(false))
                 .connect_timeout(std::time::Duration::from_secs(30))
                 .user_agent(process_user_agent_string())
                 .pool_idle_timeout(std::time::Duration::from_secs(30))
@@ -327,6 +328,7 @@ pub fn shared_upload_client() -> reqwest::Client {
     UPLOAD_CLIENT
         .get_or_init(|| {
             reqwest::Client::builder()
+                .use_preconfigured_tls(xai_grok_sampler::tls::client_config(true))
                 // Force HTTP/1.1: batch_upload multipart bodies are silently
                 // dropped when an HTTP/2 connection degrades (GOAWAY, flow-control
                 // exhaustion). Because all streams share one connection, a single
@@ -349,6 +351,7 @@ pub fn shared_upload_client() -> reqwest::Client {
 /// policy that reaches for this client to dodge a poisoned pool lives on `send_with_retry_escaping_pool`.
 pub(crate) fn fresh_http1_client() -> reqwest::Client {
     reqwest::Client::builder()
+        .use_preconfigured_tls(xai_grok_sampler::tls::client_config(true))
         .http1_only()
         .pool_max_idle_per_host(0)
         .user_agent(process_user_agent_string())

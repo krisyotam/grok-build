@@ -11,7 +11,7 @@ use std::sync::Arc;
 use tokio::sync::mpsc;
 use tokio::time::Duration;
 use tokio_tungstenite::{
-    connect_async,
+    connect_async_tls_with_config,
     tungstenite::{Message, Utf8Bytes, client::IntoClientRequest},
 };
 use tokio_util::sync::CancellationToken;
@@ -403,6 +403,13 @@ async fn connect_to_relay(
     tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>,
 > {
     let req = build_relay_request(config)?;
+    let direct_tls = if proxy_url.is_none() && req.uri().scheme_str() == Some("wss") {
+        Some(tokio_tungstenite::Connector::Rustls(
+            proxy::get_tls_config()?
+        ))
+    } else {
+        None
+    };
     let connect_timeout = Duration::from_secs(CONNECT_TIMEOUT_SECS);
     tokio::select! {
         _ = cancel.cancelled() => { anyhow::bail!("Connection cancelled"); } result =
@@ -413,7 +420,7 @@ async fn connect_to_relay(
         proxy::connect_via_proxy(proxy_url, target_host, target_port,). await ?; let (ws,
         resp) = tokio_tungstenite::client_async(req, tunneled_stream). await .map_err(| e
         | anyhow::Error::from(e).context("WebSocket handshake via proxy failed")) ?;
-        Ok((ws, resp)) } else { connect_async(req). await .map_err(| e |
+        Ok((ws, resp)) } else { connect_async_tls_with_config(req, None, false, direct_tls). await .map_err(| e |
         anyhow::Error::from(e).context("WebSocket connection failed")) } }) => { match
         result { Ok(Ok((ws, resp))) => { if let Some(proto) = resp.headers()
         .get("Sec-WebSocket-Protocol") { info!(subprotocol = ? proto,

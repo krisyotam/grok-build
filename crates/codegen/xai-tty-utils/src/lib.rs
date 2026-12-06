@@ -395,7 +395,12 @@ pub const GIT_AUTH_SUPPRESSION_ENVS: [(&str, &str); 4] = [
     ("GIT_TERMINAL_PROMPT", "0"),
     ("GIT_ASKPASS", ""),
     ("GIT_LFS_SKIP_SMUDGE", "1"),
-    ("GIT_SSH_COMMAND", "ssh -o BatchMode=yes"),
+    // An exact list replaces OpenSSH defaults. Old runtimes/peers fail with
+    // the normal unsupported-algorithm/handshake error, without a retry.
+    (
+        "GIT_SSH_COMMAND",
+        "ssh -o BatchMode=yes -o KexAlgorithms=mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com",
+    ),
 ];
 
 /// Git command with auth/LFS/SSH prompt suppression and `--no-optional-locks`.

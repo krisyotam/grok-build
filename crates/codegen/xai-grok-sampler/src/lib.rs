@@ -27,6 +27,7 @@ pub mod handle;
 pub mod metrics;
 pub mod retry;
 pub mod sampling_log;
+pub mod tls;
 mod shared_http;
 pub mod stream;
 pub mod types;
